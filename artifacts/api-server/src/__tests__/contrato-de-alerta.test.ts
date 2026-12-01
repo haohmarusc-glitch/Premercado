@@ -35,7 +35,9 @@ const CLIENT = ler("lib/api-client-react/src/generated/api.schemas.ts");
  * exposto em nenhum recurso desta API. `enableRLS` não é coluna: é método que o
  * drizzle pendura no objeto da tabela.
  */
-const SO_NO_SERVIDOR = new Set(["userId", "updatedAt", "enableRLS"]);
+// `armed` é estado interno do checker (rearme por borda): a tela não o mostra
+// nem o edita, e expô-lo no contrato só criaria um campo que ninguém lê.
+const SO_NO_SERVIDOR = new Set(["userId", "updatedAt", "enableRLS", "armed"]);
 
 function blocoOpenapi(nome: string): string {
   // Os schemas do openapi.yaml vivem com 4 espaços de recuo. O bloco vai do
