@@ -191,8 +191,8 @@ async function fireAlert(
     await db
       .update(alertsTable)
       .set(alert.fireOnce
-        ? { lastTriggeredAt: now, enabled: false }
-        : { lastTriggeredAt: now })
+        ? { lastTriggeredAt: now, enabled: false, armed: false }
+        : { lastTriggeredAt: now, armed: false })
       .where(eq(alertsTable.id, alert.id));
 
     await db.insert(alertFiringsTable).values({
@@ -257,6 +257,13 @@ export async function checkAlerts(): Promise<void> {
   const technicalAlerts = simples.filter((a) => a.indicator !== "price");
   const now = new Date();
 
+  // Condição deixou de valer: rearma, para o próximo cruzamento disparar.
+  const rearmar = async (alert: Alert): Promise<void> => {
+    if (alert.armed) return;
+    await db.update(alertsTable).set({ armed: true }).where(eq(alertsTable.id, alert.id));
+    logger.info({ symbol: alert.symbol, indicator: alert.indicator, condition: alert.condition }, "Alert re-armed");
+  };
+
   const withinCooldown = (alert: Alert): boolean => {
     if (!alert.lastTriggeredAt) return false;
     return now.getTime() - new Date(alert.lastTriggeredAt).getTime() < COOLDOWN_MS;
@@ -298,7 +305,8 @@ export async function checkAlerts(): Promise<void> {
         valueAtFiring = quote.changePct;
       }
 
-      if (!triggered || withinCooldown(alert)) continue;
+      if (!triggered) { await rearmar(alert); continue; }
+      if (!alert.armed || withinCooldown(alert)) continue;
       await fireAlert(alert, now, { currentPrice: quote.price, currentChangePct: quote.changePct, valueAtFiring });
     }
   }
@@ -320,7 +328,8 @@ export async function checkAlerts(): Promise<void> {
       if (!t || t.error) continue;
 
       const valueAtFiring = evalTechnical(alert, t);
-      if (valueAtFiring == null || withinCooldown(alert)) continue;
+      if (valueAtFiring == null) { await rearmar(alert); continue; }
+      if (!alert.armed || withinCooldown(alert)) continue;
       await fireAlert(alert, now, { currentPrice: t.price ?? null, currentChangePct: null, valueAtFiring });
     }
   }

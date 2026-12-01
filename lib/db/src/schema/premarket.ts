@@ -198,6 +198,11 @@ export const alertsTable = pgTable("alerts", {
   // tem resposta em lugar nenhum sem isto.
   note: text("note"),
   enabled: boolean("enabled").notNull().default(true),
+  // Rearme por borda: o alerta dispara quando a condição PASSA a valer e só
+  // volta a poder disparar depois que ela deixar de valer numa verificação.
+  // Sem isto, uma condição que fica verdadeira por semanas (NBIS abaixo de
+  // $190 desde 15/10) reenviava e-mail a cada fim de cooldown, 24h por dia.
+  armed: boolean("armed").notNull().default(true),
   lastTriggeredAt: timestamp("last_triggered_at"),
   // Dono do alerta -- nullable pra permitir o ALTER TABLE em cima de linhas
   // existentes; o backfill de migração preenche as linhas antigas com o

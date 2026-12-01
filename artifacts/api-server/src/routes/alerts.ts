@@ -139,7 +139,9 @@ router.patch("/alerts/:id", async (req, res): Promise<void> => {
   if (!parsed.success) { res.status(400).json({ error: parsed.error.message }); return; }
 
   const [updated] = await db.update(alertsTable)
-    .set({ enabled: parsed.data.enabled })
+    // Reativar rearma: quem liga o alerta de novo quer ser avisado se a
+    // condição já estiver valendo, não só no próximo cruzamento.
+    .set(parsed.data.enabled ? { enabled: true, armed: true } : { enabled: false })
     .where(and(eq(alertsTable.id, id), eq(alertsTable.userId, req.userId!)))
     .returning();
   if (!updated) { res.status(404).json({ error: "Not found" }); return; }

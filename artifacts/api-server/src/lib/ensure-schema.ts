@@ -73,6 +73,8 @@ export async function ensureSchema(): Promise<void> {
     await db.execute(sql`ALTER TABLE alerts ADD COLUMN IF NOT EXISTS confirm_at_close boolean NOT NULL DEFAULT false`);
     await db.execute(sql`ALTER TABLE alerts ADD COLUMN IF NOT EXISTS fire_once boolean NOT NULL DEFAULT false`);
     await db.execute(sql`ALTER TABLE alerts ADD COLUMN IF NOT EXISTS note text`);
+    // migration 0042 -- rearme por borda (ver schema).
+    await db.execute(sql`ALTER TABLE alerts ADD COLUMN IF NOT EXISTS armed boolean NOT NULL DEFAULT true`);
     await db.execute(sql`ALTER TABLE alert_firings ADD COLUMN IF NOT EXISTS conditions jsonb NOT NULL DEFAULT '[]'::jsonb`);
     // migration 0040 -- a sessão que um disparo de fechamento confirma.
     await db.execute(sql`ALTER TABLE alert_firings ADD COLUMN IF NOT EXISTS session_date text`);
